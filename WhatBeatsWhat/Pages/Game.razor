@@ -1,0 +1,33 @@
+@page "/game"
+@using WhatBeatsWhat.Game
+
+@for (int i = 0; i < Moves.Count; i++)
+{
+    var index = i;
+    <button class="btn btn-primary m-1" disabled="@(result != null)" @onclick="() => Play(index)">@Moves[i].Name</button>
+}
+
+@if (result != null)
+{
+    <p>Computer choose: @Moves[computerIndex].Name</p>
+    <h4>
+        @if (result == GameExodus.Win)
+        {
+            <span>You win</span>
+        }
+        else if (result == GameExodus.Lose)
+        {
+            <span>You lose</span>
+        }
+        else
+        {
+            <span>Draw</span>
+        }
+    </h4>
+}
+
+
+@if (result != null)
+{
+    <button class="btn btn-secondary" @onclick="RestartRound">Сыграть ещё</button>
+}
