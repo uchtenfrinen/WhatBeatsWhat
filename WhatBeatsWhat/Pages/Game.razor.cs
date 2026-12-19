@@ -5,66 +5,83 @@ using WhatBeatsWhat.Game;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using WhatBeatsWhat.ServiceAI;
+
 
 namespace WhatBeatsWhat.Pages;
 
 public partial class Game
 {
     [Inject] private HttpClient HttpClient { get; set; } = default!;
+    [Inject] private GameSettings Settings { get; set; } = default!;
+    [Inject] private Agent Agent { get; set; } = default!;
+    
+    Random random = new Random();
+    
     private GameExodus? result;
     private int computerIndex;
     private byte[] key = default!;
     private string hash = "";
+    private int? playerMoveIndex;
     
+    private List<ChatMessage> chatMessages = new();
+    private string question = "";
+    private bool isThinking;
     
-    List<Move> Moves = new List<Move>()
-    {
-        new Move { Name = "Rock" },
-        new Move { Name = "Paper" },
-        new Move { Name = "Scissors" }
-    };
-
-    private List<string> names = new List<string>();
-
     protected override async Task OnInitializedAsync()
     {
-        names = await HttpClient.GetFromJsonAsync<List<string>>("data/names.json") ?? new();
+        await Settings.LoadNamesAsync(HttpClient);
         StartRound();
     }
-
-    Random random = new Random();
-    private void AddRandomMove()
-    {
-        var freeMoves = names.Where(x => !Moves.Any(y => y.Name == x)).ToList();
-        if (freeMoves.Count == 0)
-            return;
-        Moves.Add(new Move { Name = freeMoves.ElementAt(random.Next(freeMoves.Count)) });
-        StartRound();
-    }
-
-    public bool IsValidQuantity(int quantity)
-    {
-        if (quantity % 2 == 0 || quantity < GameRules.MinMoves)
-            return false;
-        return true;
-    }
-
+    
     private void Play(int playerIndex)
     {
-        result = GameRules.Decide(playerIndex, computerIndex, Moves.Count);
+        playerMoveIndex = playerIndex;
+        result = GameRules.Decide(playerIndex, computerIndex, Settings.Moves.Count);
     }
 
     private void StartRound()
     {
-        computerIndex = random.Next(Moves.Count);
+        computerIndex = random.Next(Settings.Moves.Count);
         key = RandomNumberGenerator.GetBytes(32);
-        byte[] data = Encoding.UTF8.GetBytes(Moves[computerIndex].Name);
+        byte[] data = Encoding.UTF8.GetBytes(Settings.Moves[computerIndex].Name);
         hash = Convert.ToHexString(HMACSHA256.HashData(key, data));
     }
     
     private void RestartRound()
     {
+        playerMoveIndex = null;
         result = null;
         StartRound();
+    }
+    
+    private async Task SendMessage()
+    {
+        if (isThinking || string.IsNullOrWhiteSpace(question))
+            return;
+        string text = question;
+        chatMessages.Add(new ChatMessage
+        {
+            Role = "user", Message = text
+        });
+        question = "";
+        isThinking = true;
+        try
+        {
+            List<string> moves = Settings.Moves.Select(x => x.Name).ToList();
+            string answer = await Agent.AskAsync(text, moves);
+            chatMessages.Add(new ChatMessage
+            {
+                Role = "assistant", Message = answer
+            });
+        }
+        catch
+        {
+            chatMessages.Add(new ChatMessage
+            {
+                Role = "assistant", Message = "Agent is unavailable."
+            });
+        }
+        isThinking = false;
     }
 }

@@ -1,33 +1,101 @@
-@page "/game"
+@page "/"
 @using WhatBeatsWhat.Game
+@using WhatBeatsWhat.ServiceAI
 
-@for (int i = 0; i < Moves.Count; i++)
-{
-    var index = i;
-    <button class="btn btn-primary m-1" disabled="@(result != null)" @onclick="() => Play(index)">@Moves[i].Name</button>
-}
+<div>
+    <div class="top-screen">
+        <a href="settings" class="btn btn-outline-secondary">Settings</a>
+    </div>
 
-@if (result != null)
-{
-    <p>Computer choose: @Moves[computerIndex].Name</p>
-    <h4>
-        @if (result == GameExodus.Win)
-        {
-            <span>You win</span>
-        }
-        else if (result == GameExodus.Lose)
-        {
-            <span>You lose</span>
-        }
-        else
-        {
-            <span>Draw</span>
-        }
-    </h4>
-}
+    <div class="main-screen">
+        <div class="game">
+            <h3>What Beats What</h3>
 
+            <div class="move-row">
+                <div class="hint">Computer</div>
+                <div class="move-value">@(result != null ? Settings.Moves[computerIndex].Name : "?")</div>
+            </div>
 
-@if (result != null)
-{
-    <button class="btn btn-secondary" @onclick="RestartRound">Сыграть ещё</button>
-}
+            <div class="result-box">
+                @if (result == null)
+                {
+                    <span class="hint">Make your move</span>
+                }
+                else if (result == GameExodus.Win)
+                {
+                    <span class="result win">You win!</span>
+                }
+                else if (result == GameExodus.Lose)
+                {
+                    <span class="result lose">You lose</span>
+                }
+                else
+                {
+                    <span class="result draw">Draw</span>
+                }
+            </div>
+
+            <div class="move-row">
+                <div class="hint">You</div>
+                <div class="move-value">
+                    @(playerMoveIndex != null ? Settings.Moves[playerMoveIndex.Value].Name : "—")
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                @for (int i = 0; i < Settings.Moves.Count; i++)
+                {
+                    var index = i;
+                    <button class="btn btn-primary"
+                            disabled="@(result != null)"
+                            @onclick="() => Play(index)">@Settings.Moves[i].Name</button>
+                }
+            </div>
+
+            @if (result != null)
+            {
+                <div class="text-center mt-3">
+                    <button class="btn btn-secondary" @onclick="RestartRound">Play again</button>
+                </div>
+            }
+        </div>
+
+        <div class="hmac">
+            <h3>Fairness check</h3>
+            <p class="hint">Computer's move hash HMAC-SHA256 before your move:</p>
+            <div class="hash">@hash</div>
+
+            @if (result != null)
+            {
+                <p class="hint">Key:</p>
+                <div class="hash">@Convert.ToHexString(key)</div>
+            }
+            else
+            {
+                <p class="hint mt-3">Make a move to reveal the computer's move and the key.</p>
+            }
+        </div>
+    </div>
+    
+    
+    <div class="chat">
+        <h3>Ask the assistant</h3>
+
+        <div class="chat-messages">
+            @foreach (var msg in chatMessages)
+            {
+                <div class="chat-msg @msg.Role">@msg.Message</div>
+            }
+
+            @if (isThinking)
+            {
+                <div class="chat-msg assistant">Thinking...</div>
+            }
+        </div>
+
+        <form class="d-flex gap-2 mt-2" @onsubmit="SendMessage" @onsubmit:preventDefault>
+            <input class="form-control" @bind="question" placeholder="Does Paper beat Rock?" />
+            <button class="btn btn-primary" type="submit" disabled="@isThinking">Send</button>
+        </form>
+    </div>
+</div>

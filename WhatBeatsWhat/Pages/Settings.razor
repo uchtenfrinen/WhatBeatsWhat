@@ -1,0 +1,61 @@
+@page "/settings"
+@using WhatBeatsWhat.Game
+@inject GameSettings GameConfig
+@inject HttpClient Http
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Settings</h3>
+        <a href="/" class="btn btn-outline-secondary">Back to game</a>
+    </div>
+
+    <div class="settings-card">
+        <p class="hint">Drag moves by ☰ to change the order. The order defines what beats what.</p>
+
+        @for (int i = 0; i < GameConfig.Moves.Count; i++)
+        {
+            var index = i;
+            <div class="d-flex align-items-center mb-2"
+                 draggable="true"
+                 @ondragstart="() => dragIndex = index"
+                 @ondragover:preventDefault
+                 @ondrop="() => Drop(index)">
+                <span class="me-2">☰</span>
+                <input class="form-control me-2" @bind="GameConfig.Moves[index].Name" />
+                <button class="btn btn-danger btn-sm" @onclick="() => RemoveMove(index)">Remove</button>
+            </div>
+        }
+
+        <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-outline-secondary" @onclick="GameConfig.AddRandomMove">Add new move</button>
+            <button class="btn btn-success ms-auto"
+                    disabled="@(!GameConfig.IsValidQuantity(GameConfig.Moves.Count))">Save</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int dragIndex = -1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (GameConfig.Names.Count == 0)
+            await GameConfig.LoadNamesAsync(Http);
+    }
+
+    private void Drop(int targetIndex)
+    {
+        if (dragIndex < 0 || dragIndex == targetIndex)
+            return;
+
+        var move = GameConfig.Moves[dragIndex];
+        GameConfig.Moves.RemoveAt(dragIndex);
+        GameConfig.Moves.Insert(targetIndex, move);
+        dragIndex = -1;
+    }
+
+    private void RemoveMove(int index)
+    {
+        GameConfig.Moves.RemoveAt(index);
+    }
+}
