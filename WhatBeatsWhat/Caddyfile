@@ -1,0 +1,12 @@
+:8080 {
+    handle /api/chat {
+        rewrite * /openai/v1/chat/completions
+        reverse_proxy https://api.groq.com {
+            header_up Authorization "Bearer {env.GROQ_API_KEY}"
+        }
+    }
+
+    handle {
+        reverse_proxy 127.0.0.1:5189
+    }
+}

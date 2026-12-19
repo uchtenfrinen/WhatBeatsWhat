@@ -19,7 +19,7 @@ public class Agent
     public async Task<string> AskAsync(string question, List<string> moves)
     {
         string system = "You help with the game What Beats What. Moves in circular order: " + string.Join(", ", moves) + 
-                        "Each move beats the previous (n-1)/2 moves and loses to the next (n-1)/2. Answer using only these moves.";
+                        "Each move beats the previous (n-1)/2 moves and loses to the next (n-1)/2";
         var messages = new List<ChatMessage>
         {
             new ChatMessage
