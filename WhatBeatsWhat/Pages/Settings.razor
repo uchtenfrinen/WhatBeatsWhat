@@ -2,32 +2,48 @@
 @using WhatBeatsWhat.Game
 
 <div>
-    <div class="top-screen">
-        <a href="/" class="btn btn-outline-secondary">Back to game</a>
+    <div class="container pt-3">
+        @if (GameSettings.IsValidQuantity(DraftMoves.Count))
+        {
+            <a href="/" class="btn btn-outline-secondary">Back to game</a>
+        }
+        else
+        {
+            <span class="btn btn-outline-secondary disabled" aria-disabled="true">Back to game</span>
+        }
     </div>
 
-        <div class="settings-card">
-            <h3>Settings</h3>
-            <p class="hint">Drag moves by ☰ to change the order. The order defines what beats what.</p>
+    <div class="container pb-4">
+        <div class="card">
+            <div class="card-body">
+                <h3 class="h4">Settings</h3>
+                <p class="small text-body-secondary">Drag move to change the order. The order defines what beats what.</p>
 
-            @for (int i = 0; i < GameConfig.Moves.Count; i++)
-            {
-                var index = i;
-                <div class="settings-row"
-                     draggable="true"
-                     @ondragstart="() => dragIndex = index"
-                     @ondragover:preventDefault
-                     @ondrop="() => Drop(index)">
-                    <span>☰</span>
-                    <input class="form-control" @bind="GameConfig.Moves[index].Name" />
-                    <button class="btn btn-danger btn-sm" @onclick="() => RemoveMove(index)">Remove</button>
+                @for (int i = 0; i < DraftMoves.Count; i++)
+                {
+                    var index = i;
+                    <div class="d-flex align-items-center gap-2 mb-2"
+                         draggable="true"
+                         @ondragstart="() => dragIndex = index"
+                         @ondragover:preventDefault
+                         @ondrop="() => Drop(index)">
+                        <span>☰</span>
+                        <input class="form-control" @bind="DraftMoves[index].Name" />
+                        <button class="btn btn-danger btn-sm" @onclick="() => RemoveMove(index)">Remove</button>
+                    </div>
+                }
+
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-outline-secondary" @onclick="AddRandomMove">Add new move</button>
                 </div>
-            }
 
-            <div class="settings-actions">
-                <button class="btn btn-outline-secondary" @onclick="GameConfig.AddRandomMove">Add new move</button>
-                <button class="btn btn-success"
-                        disabled="@(!GameConfig.IsValidQuantity(GameConfig.Moves.Count))">Save</button>
+                @if (!GameSettings.IsValidQuantity(DraftMoves.Count))
+                {
+                    <p class="small text-danger-emphasis mt-3 mb-0">
+                        The number of moves must be odd and at least 3.
+                    </p>
+                }
             </div>
         </div>
+    </div>
 </div>

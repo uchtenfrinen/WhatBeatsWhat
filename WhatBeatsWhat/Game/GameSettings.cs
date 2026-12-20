@@ -19,15 +19,8 @@ public class GameSettings
         Names = await http.GetFromJsonAsync<List<string>>("data/additionalNames.json") ?? new();
     }
     
-    public void AddRandomMove()
-    {
-        var freeMoves = Names.Where(x => !Moves.Any(y => y.Name == x)).ToList();
-        if (freeMoves.Count == 0)
-            return;
-        Moves.Add(new Move { Name = freeMoves.ElementAt(random.Next(freeMoves.Count)) });
-    }
     
-    public bool IsValidQuantity(int quantity)
+    public static bool IsValidQuantity(int quantity)
     {
         if (quantity % 2 == 0 || quantity < GameRules.MinMoves)
             return false;

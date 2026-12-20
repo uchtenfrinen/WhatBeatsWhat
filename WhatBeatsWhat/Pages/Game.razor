@@ -3,99 +3,111 @@
 @using WhatBeatsWhat.ServiceAI
 
 <div>
-    <div class="top-screen">
+    <div class="container pt-3">
         <a href="settings" class="btn btn-outline-secondary">Settings</a>
     </div>
 
-    <div class="main-screen">
-        <div class="game">
-            <h3>What Beats What</h3>
+    <div class="container pb-4">
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h4">What Beats What</h3>
 
-            <div class="move-row">
-                <div class="hint">Computer</div>
-                <div class="move-value">@(result != null ? Settings.Moves[computerIndex].Name : "?")</div>
-            </div>
+                        <div class="text-center my-2">
+                            <div class="small text-body-secondary">Computer</div>
+                            <div class="fs-3 fw-bold">@(result != null ? Settings.Moves[computerIndex].Name : "?")</div>
+                        </div>
 
-            <div class="result-box">
-                @if (result == null)
-                {
-                    <span class="hint">Make your move</span>
-                }
-                else if (result == GameExodus.Win)
-                {
-                    <span class="result win">You win!</span>
-                }
-                else if (result == GameExodus.Lose)
-                {
-                    <span class="result lose">You lose</span>
-                }
-                else
-                {
-                    <span class="result draw">Draw</span>
-                }
-            </div>
+                        <div class="text-center my-3">
+                            @if (result == null)
+                            {
+                                <span class="small text-body-secondary">Make your move</span>
+                            }
+                            else if (result == GameExodus.Win)
+                            {
+                                <span class="fs-4 fw-bold text-success-emphasis">You win!</span>
+                            }
+                            else if (result == GameExodus.Lose)
+                            {
+                                <span class="fs-4 fw-bold text-danger-emphasis">You lose</span>
+                            }
+                            else
+                            {
+                                <span class="fs-4 fw-bold text-body-secondary">Draw</span>
+                            }
+                        </div>
 
-            <div class="move-row">
-                <div class="hint">You</div>
-                <div class="move-value">
-                    @(playerMoveIndex != null ? Settings.Moves[playerMoveIndex.Value].Name : "—")
+                        <div class="text-center my-2">
+                            <div class="small text-body-secondary">You</div>
+                            <div class="fs-3 fw-bold">
+                                @(playerMoveIndex != null ? Settings.Moves[playerMoveIndex.Value].Name : "—")
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                            @for (int i = 0; i < Settings.Moves.Count; i++)
+                            {
+                                var index = i;
+                                <button class="btn btn-primary"
+                                        disabled="@(result != null)"
+                                        @onclick="() => Play(index)">@Settings.Moves[i].Name</button>
+                            }
+                        </div>
+
+                        @if (result != null)
+                        {
+                            <div class="text-center mt-3">
+                                <button class="btn btn-secondary" @onclick="RestartRound">Play again</button>
+                            </div>
+                        }
+                    </div>
                 </div>
             </div>
 
-            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
-                @for (int i = 0; i < Settings.Moves.Count; i++)
-                {
-                    var index = i;
-                    <button class="btn btn-primary"
-                            disabled="@(result != null)"
-                            @onclick="() => Play(index)">@Settings.Moves[i].Name</button>
-                }
-            </div>
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h4">Fairness check</h3>
+                        <p class="small text-body-secondary">Computer's move hash HMAC-SHA256 before your move:</p>
+                        <div class="font-monospace small text-break">@hash</div>
 
-            @if (result != null)
-            {
-                <div class="text-center mt-3">
-                    <button class="btn btn-secondary" @onclick="RestartRound">Play again</button>
+                        @if (result != null)
+                        {
+                            <p class="small text-body-secondary mt-3">Key:</p>
+                            <div class="font-monospace small text-break">@Convert.ToHexString(key)</div>
+                        }
+                        else
+                        {
+                            <p class="small text-body-secondary mt-3">Make a move to reveal the computer's move and the key.</p>
+                        }
+                    </div>
                 </div>
-            }
+            </div>
         </div>
 
-        <div class="hmac">
-            <h3>Fairness check</h3>
-            <p class="hint">Computer's move hash HMAC-SHA256 before your move:</p>
-            <div class="hash">@hash</div>
+        <div class="card mt-3">
+            <div class="card-body">
+                <h3 class="h4">Ask the assistant</h3>
 
-            @if (result != null)
-            {
-                <p class="hint">Key:</p>
-                <div class="hash">@Convert.ToHexString(key)</div>
-            }
-            else
-            {
-                <p class="hint mt-3">Make a move to reveal the computer's move and the key.</p>
-            }
+                <div class="chat-messages mb-2">
+                    @foreach (var msg in chatMessages)
+                    {
+                        var roleClass = msg.Role == "user" ? "text-primary-emphasis" : "text-body";
+                        <div class="chat-msg @msg.Role @roleClass mb-1">@msg.Message</div>
+                    }
+
+                    @if (isThinking)
+                    {
+                        <div class="chat-msg assistant text-body-secondary mb-1">Thinking...</div>
+                    }
+                </div>
+
+                <form class="d-flex gap-2 mt-2" @onsubmit="SendMessage" @onsubmit:preventDefault>
+                    <input class="form-control" @bind="question" placeholder="Does Paper beat Rock?" />
+                    <button class="btn btn-primary" type="submit" disabled="@isThinking">Send</button>
+                </form>
+            </div>
         </div>
-    </div>
-    
-    
-    <div class="chat">
-        <h3>Ask the assistant</h3>
-
-        <div class="chat-messages">
-            @foreach (var msg in chatMessages)
-            {
-                <div class="chat-msg @msg.Role">@msg.Message</div>
-            }
-
-            @if (isThinking)
-            {
-                <div class="chat-msg assistant">Thinking...</div>
-            }
-        </div>
-
-        <form class="d-flex gap-2 mt-2" @onsubmit="SendMessage" @onsubmit:preventDefault>
-            <input class="form-control" @bind="question" placeholder="Does Paper beat Rock?" />
-            <button class="btn btn-primary" type="submit" disabled="@isThinking">Send</button>
-        </form>
     </div>
 </div>
