@@ -28,7 +28,7 @@
                          @ondragover:preventDefault
                          @ondrop="() => Drop(index)">
                         <span>☰</span>
-                        <input class="form-control" @bind="DraftMoves[index].Name" />
+                        <input class="form-control" @bind="DraftMoves[index].Name" @bind:after="SyncDraft"/>
                         <button class="btn btn-danger btn-sm" @onclick="() => RemoveMove(index)">Remove</button>
                     </div>
                 }

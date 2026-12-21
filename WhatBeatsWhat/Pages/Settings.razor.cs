@@ -17,8 +17,10 @@ public partial class Settings
     {
         if (GameConfig.Names.Count == 0)
             await GameConfig.LoadNamesAsync(Http);
-        DraftMoves = GameConfig.Moves
-            .Select(x => new Move { Name = x.Name })
+        DraftMoves = GameConfig.Moves.Select(x => new Move 
+            {
+                Name = x.Name
+            })
             .ToList();
     }
 
