@@ -58,5 +58,6 @@ public partial class Settings
         if (freeMoves.Count == 0)
             return;
         DraftMoves.Add(new Move { Name = freeMoves.ElementAt(random.Next(freeMoves.Count)) });
+        SyncDraft();
     }
 }
